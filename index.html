@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nest · 房源 App · v0.7.1</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="nest-tokens.css"/>
+
+<style>
+  html, body {
+    width: 100%; height: 100%;
+    margin: 0;
+    background: var(--paper);
+    overflow: hidden;
+    font-family: var(--f-body);
+  }
+  #root { width: 100%; height: 100%; }
+
+  /* The design-canvas chrome reskinned to brand */
+  .design-canvas-host {
+    background: #ece6d8 !important;
+  }
+
+  /* When mobile screen lives inside iOS device — fill bezel exactly */
+  .mobile-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 44px;
+  }
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<template id="__bundler_thumbnail">
+  <svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+    <rect width="400" height="400" fill="#faf6ee"/>
+    <rect x="120" y="120" width="160" height="160" rx="40" fill="#0f3d2e"/>
+    <path d="M160 212l40-34 40 34" fill="none" stroke="#f5d76e" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="174" y="206" width="52" height="42" rx="6" fill="none" stroke="#faf6ee" stroke-width="12" stroke-linejoin="round"/>
+    <circle cx="262" cy="150" r="12" fill="#e84f1b"/>
+  </svg>
+</template>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script src="nest-data.js"></script>
+
+<script type="text/babel" src="ios.jsx"></script>
+<script type="text/babel" src="browser-window.jsx"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="tweaks.jsx"></script>
+
+<script type="text/babel" src="nest-atoms.jsx"></script>
+<script type="text/babel" src="nest-shell.jsx"></script>
+<script type="text/babel" src="nest-store.jsx"></script>
+<script type="text/babel" src="nest-ai.jsx"></script>
+<script type="text/babel" src="nest-toast.jsx"></script>
+<script type="text/babel" src="nest-discover.jsx"></script>
+<script type="text/babel" src="nest-listing.jsx"></script>
+<script type="text/babel" src="nest-social.jsx"></script>
+<script type="text/babel" src="nest-profile.jsx"></script>
+<script type="text/babel" src="nest-payments.jsx"></script>
+<script type="text/babel" src="nest-desktop.jsx"></script>
+
+<script type="text/babel" data-presets="env,react">
+const { useState, useEffect } = React;
+
+// Tweak defaults — directly editable JSON block
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "bilingual": "zh",
+  "homeLayout": "feed",
+  "density": "regular",
+  "dark": false,
+  "radius": 16,
+  "accent": "#e84f1b"
+}/*EDITMODE-END*/;
+
+// ───────────────────────────────────────────────────────────
+// MOBILE SCREEN ROUTER — picks which screen to render
+// ───────────────────────────────────────────────────────────
+function MobileScreenRouter({ tab, bilingual, homeLayout }) {
+  const nav = useNav();
+  const top = nav.top;
+
+  // Tab → screen sync
+  useEffect(() => {
+    const map = {
+      discover: 'discover',
+      map: 'map',
+      applications: 'applications',
+      inbox: 'inbox',
+      profile: 'profile',
+    };
+    const target = map[tab];
+    if (target && !['detail','vr','schedule','chat','publish','aiSearch','roommate','checkout','screening'].includes(top.screen)) {
+      if (top.screen !== target) nav.reset({ screen: target });
+    }
+    // eslint-disable-next-line
+  }, [tab]);
+
+  switch (top.screen) {
+    case 'discover':     return <DiscoverScreen bilingual={bilingual} layout={homeLayout}/>;
+    case 'map':          return <MapScreen bilingual={bilingual}/>;
+    case 'aiSearch':     return <AISearchScreen bilingual={bilingual}/>;
+    case 'detail':       return <DetailScreen listingId={top.listingId} bilingual={bilingual}/>;
+    case 'vr':           return <VRScreen listingId={top.listingId} bilingual={bilingual}/>;
+    case 'schedule':     return <ScheduleScreen listingId={top.listingId} bilingual={bilingual}/>;
+    case 'applications': return <ApplicationsScreen bilingual={bilingual}/>;
+    case 'inbox':        return <InboxScreen bilingual={bilingual}/>;
+    case 'chat':         return <ChatScreen chatId={top.chatId} bilingual={bilingual}/>;
+    case 'roommate':     return <RoommateScreen bilingual={bilingual}/>;
+    case 'checkout':     return <CheckoutScreen listingId={top.listingId} bilingual={bilingual}/>;
+    case 'screening':    return <ScreeningScreen bilingual={bilingual}/>;
+    case 'profile':      return <ProfileScreen bilingual={bilingual}/>;
+    case 'publish':      return <PublishScreen bilingual={bilingual}/>;
+    default:             return <DiscoverScreen bilingual={bilingual} layout={homeLayout}/>;
+  }
+}
+
+// Wraps everything inside the iOS device — owns the tab state
+function MobileApp({ bilingual, homeLayout }) {
+  const [tab, setTab] = useState('discover');
+
+  // Show tab bar on top-level screens only
+  const TabBarBinding = () => {
+    const nav = useNav();
+    const top = nav.top;
+    const showTab = ['discover','map','applications','inbox','profile'].includes(top.screen);
+    if (!showTab) return null;
+    return (
+      <NestTabBar
+        active={tab}
+        bilingual={bilingual}
+        onTab={(t) => {
+          setTab(t);
+          nav.reset({ screen: t });
+        }}
+      />
+    );
+  };
+
+  return (
+    <NavProvider initial={{ screen: 'discover' }}>
+      <div className="mobile-stage" style={{ display: 'flex', flexDirection: 'column' }}>
+        <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
+          <MobileScreenRouter tab={tab} bilingual={bilingual} homeLayout={homeLayout}/>
+        </div>
+        <TabBarBinding/>
+      </div>
+    </NavProvider>
+  );
+}
+
+// ───────────────────────────────────────────────────────────
+// QUICK NAV — small floating menu so reviewers can jump to any screen
+// without having to drive the in-app nav themselves.
+// ───────────────────────────────────────────────────────────
+const QUICK_SCREENS = [
+  { id: 'discover',     label: '探索' },
+  { id: 'map',          label: '地图' },
+  { id: 'aiSearch',     label: 'AI 搜索' },
+  { id: 'detail',       label: '房源详情', extra: { listingId: 'L01' } },
+  { id: 'vr',           label: 'VR 看房', extra: { listingId: 'L01' } },
+  { id: 'schedule',     label: '预约看房', extra: { listingId: 'L01' } },
+  { id: 'applications', label: '申请追踪' },
+  { id: 'inbox',        label: '消息' },
+  { id: 'chat',         label: '会话 · 翻译', extra: { chatId: 'CH1' } },
+  { id: 'roommate',     label: '合租匹配' },
+  { id: 'checkout',     label: '支付收银台', extra: { listingId: 'L05' } },
+  { id: 'screening',    label: '智能筛选（房东）' },
+  { id: 'profile',      label: '我的履历' },
+  { id: 'publish',      label: '房东发布' },
+];
+
+// ───────────────────────────────────────────────────────────
+// ROOT APP
+// ───────────────────────────────────────────────────────────
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const [quickScreen, setQuickScreen] = useState({ id: 'discover' });
+
+  // Apply theme + radius + accent globally
+  useEffect(() => {
+    document.documentElement.classList.toggle('theme-dark', !!t.dark);
+    document.documentElement.style.setProperty('--r-4', `${t.radius}px`);
+    document.documentElement.style.setProperty('--r-3', `${Math.max(8, t.radius - 4)}px`);
+    document.documentElement.style.setProperty('--persimmon', t.accent);
+  }, [t.dark, t.radius, t.accent]);
+
+  // density → padding
+  const padMap = { compact: 10, regular: 16, comfy: 22 };
+  useEffect(() => {
+    document.documentElement.style.setProperty('--density-pad', `${padMap[t.density] || 16}px`);
+  }, [t.density]);
+
+  return (
+    <>
+      <DesignCanvas>
+        <DCSection id="mobile" title="Mobile" subtitle="iPhone · 完整可点原型 · 12 屏">
+          <DCArtboard id="phone" label="Nest · iOS" width={430} height={880}>
+            <IOSDevice dark={t.dark}>
+              <MobilePhone bilingual={t.bilingual} homeLayout={t.homeLayout} quickKey={quickScreen.id} quickScreen={quickScreen}/>
+            </IOSDevice>
+          </DCArtboard>
+        </DCSection>
+
+        <DCSection id="desktop" title="Web" subtitle="桌面端 · 3 个关键页">
+          <DCArtboard id="web-discover" label="Discover · 杂志式探索" width={1280} height={820}>
+            <ChromeWindow url="nest.app/discover" width={1280} height={820} tabs={[{ title: 'Nest · 探索' }]}>
+              <div style={{ width: 1280, height: 820 - 76 }}>
+                <DesktopDiscover bilingual={t.bilingual}/>
+              </div>
+            </ChromeWindow>
+          </DCArtboard>
+
+          <DCArtboard id="web-detail" label="Listing · 房源详情" width={1280} height={1240}>
+            <ChromeWindow url="nest.app/listing/L01" width={1280} height={1240} tabs={[{ title: 'Nest · 上海 · 五原路' }]}>
+              <div style={{ width: 1280, height: 1240 - 76 }}>
+                <DesktopDetail bilingual={t.bilingual}/>
+              </div>
+            </ChromeWindow>
+          </DCArtboard>
+
+          <DCArtboard id="web-map" label="Map · 地图浏览" width={1280} height={820}>
+            <ChromeWindow url="nest.app/map" width={1280} height={820} tabs={[{ title: 'Nest · 地图' }]}>
+              <div style={{ width: 1280, height: 820 - 76 }}>
+                <DesktopMap bilingual={t.bilingual}/>
+              </div>
+            </ChromeWindow>
+          </DCArtboard>
+        </DCSection>
+      </DesignCanvas>
+
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="语言"/>
+        <TweakRadio
+          label="双语显示"
+          value={t.bilingual}
+          options={['zh', 'en', 'both']}
+          onChange={(v) => setTweak('bilingual', v)}
+        />
+
+        <TweakSection label="主题"/>
+        <TweakToggle label="深色模式" value={t.dark} onChange={(v) => setTweak('dark', v)}/>
+        <TweakColor
+          label="品牌色"
+          value={t.accent}
+          options={['#e84f1b', '#0f3d2e', '#4c2a4d', '#1e3a5f']}
+          onChange={(v) => setTweak('accent', v)}
+        />
+
+        <TweakSection label="形态"/>
+        <TweakSlider
+          label="圆角"
+          value={t.radius}
+          min={4} max={32} step={2} unit="px"
+          onChange={(v) => setTweak('radius', v)}
+        />
+        <TweakRadio
+          label="密度"
+          value={t.density}
+          options={['compact', 'regular', 'comfy']}
+          onChange={(v) => setTweak('density', v)}
+        />
+
+        <TweakSection label="布局"/>
+        <TweakRadio
+          label="首页"
+          value={t.homeLayout}
+          options={['feed', 'discover', 'map']}
+          onChange={(v) => setTweak('homeLayout', v)}
+        />
+
+        <TweakSection label="跳屏"/>
+        <QuickNav setQuickScreen={setQuickScreen}/>
+      </TweaksPanel>
+    </>
+  );
+}
+
+// MobilePhone wraps MobileApp and handles externally-driven screen jumps
+function MobilePhone({ bilingual, homeLayout, quickScreen }) {
+  // Internal nav state that listens for quickScreen changes
+  const [navKey, setNavKey] = useState(0);
+  useEffect(() => { setNavKey(k => k + 1); }, [quickScreen?.id, quickScreen?.listingId, quickScreen?.chatId]);
+
+  return (
+    <MobileAppQuick
+      key={navKey}
+      bilingual={bilingual}
+      homeLayout={homeLayout}
+      initial={quickScreen}
+    />
+  );
+}
+
+function MobileAppQuick({ bilingual, homeLayout, initial }) {
+  const initScreen = initial?.id || 'discover';
+  const init = { screen: initScreen, ...(initial?.extra || {}) };
+  // For tab bar highlight, map back from screen
+  const tabFromScreen = (s) => (
+    ['discover','map','applications','inbox','profile'].includes(s) ? s : 'discover'
+  );
+  const [tab, setTab] = useState(tabFromScreen(initScreen));
+
+  const TabBarBinding = () => {
+    const nav = useNav();
+    const top = nav.top;
+    const showTab = ['discover','map','applications','inbox','profile'].includes(top.screen);
+    if (!showTab) return null;
+    return (
+      <NestTabBar
+        active={tab}
+        bilingual={bilingual}
+        onTab={(t) => {
+          setTab(t);
+          nav.reset({ screen: t });
+        }}
+      />
+    );
+  };
+
+  return (
+    <NavProvider initial={init}>
+      <div className="mobile-stage" style={{ display: 'flex', flexDirection: 'column' }}>
+        <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
+          <MobileScreenRouter tab={tab} bilingual={bilingual} homeLayout={homeLayout}/>
+          <ToastStack inDevice/>
+        </div>
+        <TabBarBinding/>
+      </div>
+    </NavProvider>
+  );
+}
+
+// Quick-nav grid inside Tweaks
+function QuickNav({ setQuickScreen }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4, marginTop: 6 }}>
+      {QUICK_SCREENS.map(s => (
+        <button
+          key={s.id + (s.extra?.listingId || s.extra?.chatId || '')}
+          className="twk-field"
+          style={{ height: 28, fontSize: 11, padding: '0 8px', textAlign: 'left' }}
+          onClick={() => setQuickScreen({ id: s.id, extra: s.extra })}
+        >
+          {s.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+
+</body>
+</html>
